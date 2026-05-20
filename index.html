@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPod Classic Interface</title>
+    <style>
+        :root {
+            --ipod-blue-gradient: linear-gradient(to bottom, #507cb9 0%, #325383 100%);
+            --header-gradient: #000000; 
+            --scrubber-progress: linear-gradient(to bottom, #888888 0%, #555555 100%);
+            --lcd-bg: #000000; 
+            --border-color: #333333;
+            --text-color: #ffffff;
+            --sub-text-color: #b0c4de;
+            --list-border: #222222;
+        }
+
+        /* White Theme Variables */
+        .theme-white {
+            --ipod-blue-gradient: linear-gradient(to bottom, #5a99e8 0%, #2172d7 100%);
+            --header-gradient: #e0e0e0;
+            --scrubber-progress: linear-gradient(to bottom, #4fa3ff 0%, #0066cc 100%);
+            --lcd-bg: #ffffff;
+            --border-color: #cccccc;
+            --text-color: #000000;
+            --sub-text-color: #555555;
+            --list-border: #e5e5e5;
+        }
+
+        body {
+            background-color: #000000;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0; /* Changed to 0 so it can touch the edges perfectly when horizontal */
+        }
+
+        .ipod-screen-viewport {
+            width: 100%;
+            max-width: 100%;
+            height: 240px;
+            background-color: var(--lcd-bg);
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            border: 1px solid #222;
+        }
+
+        /* Automatically fills the phone screen when turned horizontally */
+        @media (orientation: landscape) and (max-height: 500px) {
+            body {
+                padding: 0;
+            }
+            .ipod-screen-viewport {
+                width: 100vw !important;  /* Forces width to fill 100% of horizontal view */
+                height: 100vh !important; /* Forces height to fill 100% of horizontal view */
+                max-width: 100% !important;
+                border: none !important;  /* Removes frame borders to blend cleanly into the screen edges */
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+        }
+
+        .screen-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            background-color: var(--lcd-bg);
+        }
+
+        #main-menu-view { z-index: 5; display: flex; }
+        #front-view { z-index: 1; display: none; }
+        #album-tracks-view { z-index: 1; display: none; }
+        #now-playing-view { z-index: 1; display: none; }
+        #settings-view { z-index: 1; display: none; }
+        #playlist-creator-view { z-index: 1; display: none; }
+
+        .screen-header {
+            height: 22px;
+            background: var(--header-gradient);
+            border-bottom: 1px solid var(--border-color); 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 8px;
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-color); 
+            box-sizing: border-box;
+            z-index: 10; 
+        }
+
+        .header-center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            max-width: 60%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: center;
+        }
+
+        .shuffle-toggle-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            margin-right: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 12px;
+        }
+
+        .shuffle-icon-svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: #888888; 
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.2s, filter 0.2s;
+        }
+
+        .shuffle-toggle-btn.active .shuffle-icon-svg {
+            stroke: var(--text-color);
+            filter: drop-shadow(0px 1px 1px rgba(0,0,0,0.15));
+        }
+
+        .header-right-group {
+            display: flex;
+            align-items: center;
+        }
+
+        .screen-body {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--lcd-bg);
+        }
+
+        .split-menu-wrapper {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            height: 218px;
+            overflow: hidden;
+        }
+
+        .menu-list-container {
+            width: 50%;
+            height: 100%;
+            overflow-y: auto;
+            background: var(--lcd-bg);
+            border-right: 1px solid var(--list-border);
+            box-sizing: border-box;
+        }
+
+        .menu-aesthetic-side {
+            width: 50%;
+            height: 100%;
+            background: var(--lcd-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .menu-aesthetic-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .aesthetic-placeholder-text {
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--sub-text-color);
+            text-align: center;
+            padding: 15px;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        .coverflow-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 218px; 
+            background: var(--lcd-bg); 
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            perspective: 300px;
+            overflow: hidden;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        .coverflow-wrapper:active {
+            cursor: grabbing;
+        }
+
+        .coverflow-stage {
+            width: 100%;
+            height: 100%; 
+            position: relative;
+            transform-style: preserve-3d;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .coverflow-item {
+            width: 135px;
+            height: 135px;
+            position: absolute;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            transform-style: preserve-3d;
+            opacity: 1 !important; 
+            pointer-events: auto;
+            isolation: isolate;
+        }
+
+        .coverflow-item::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 80px; 
+            background: inherit;
+            background-image: inherit;
+            transform: scaleY(-1);
+            opacity: 0.55;
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.1) 60%, rgba(0,0,0,0) 100%);
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.1) 60%, rgba(0,0,0,0) 100%);
+            pointer-events: none;
+            transform-style: preserve-3d;
+        }
+
+        .coverflow-art {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+            opacity: 1 !important; 
+            -webkit-box-reflect: below 2px linear-gradient(transparent 10%, rgba(255,255,255,0.70) 100%);
+        }
+
+        .coverflow-info-zone {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 48px;
+            background: rgba(0, 0, 0, 0.45); 
+            border-top: none; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            box-sizing: border-box;
+            z-index: 5;
+        }
+
+        .cf-meta-text-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 10px;
+            overflow: hidden;
+        }
+
+        .cf-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-color); 
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cf-artist-album {
+            font-size: 9px;
+            color: var(--sub-text-color); 
+            margin-top: 1px;
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .control-ring-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            opacity: 0.75;
+            transition: opacity 0.2s ease, transform 0.1s ease;
+        }
+
+        .control-ring-btn:hover {
+            opacity: 1.0;
+        }
+
+        .control-ring-btn:active {
+            transform: scale(0.92);
+        }
+
+        .ring-icon-svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: var(--text-color); 
+            stroke-width: 2;
+        }
+
+        .list-item {
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--text-color); 
+            border-bottom: 1px solid var(--list-border); 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .list-item:hover, .list-item.selected {
+            background: var(--ipod-blue-gradient);
+            color: #fff !important;
+        }
+
+        .list-item:hover span, .list-item.selected span {
+            color: #fff !important;
+        }
+
+        .album-list-container {
+            flex: 1;
+            overflow-y: auto;
+            background: var(--lcd-bg);
+        }
+
+        .track-row {
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-color);
+            border-bottom: 1px solid var(--list-border);
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .track-row.active-playing {
+            background: var(--ipod-blue-gradient);
+            color: #fff;
+        }
+
+        .track-inline-art {
+            width: 20px;
+            height: 20px;
+            object-fit: cover;
+            margin-right: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 1px;
+            flex-shrink: 0;
+        }
+
+        .track-row-title {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 10px;
+        }
+
+        .track-row-duration {
+            color: var(--sub-text-color);
+            font-weight: normal;
+        }
+
+        .track-row.active-playing .track-row-duration {
+            color: #ffffff;
+        }
+
+        .np-main-split {
+            display: flex;
+            padding: 10px 14px 4px 14px;
+            gap: 14px;
+            align-items: flex-start;
+            flex: 1;
+            box-sizing: border-box;
+            perspective: 500px;
+            background-color: var(--lcd-bg);
+        }
+
+        .np-left-block {
+            width: 125px;
+            height: 125px;
+            flex-shrink: 0;
+            position: relative;
+            transform: rotateY(30deg) rotateX(2deg);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .np-album-art {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.15); 
+            box-shadow: -4px 4px 8px rgba(0, 0, 0, 0.4);
+            display: block;
+            -webkit-box-reflect: below 2px linear-gradient(transparent 35%, rgba(255, 255, 255, 0.40) 100%);
+        }
+
+        .slide-from-left {
+            animation: slideLeftIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .slide-from-right {
+            animation: slideRightIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideLeftIn {
+            from {
+                transform: translateX(-160px) rotateY(40deg) scale(0.85);
+                opacity: 0;
+            }
+            to {
+                transform: rotateY(30deg) rotateX(2deg) scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideRightIn {
+            from {
+                transform: translateX(160px) rotateY(10deg) scale(0.85);
+                opacity: 0;
+            }
+            to {
+                transform: rotateY(30deg) rotateX(2deg) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .np-right-block {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            overflow: hidden;
+            padding-top: 8px;
+        }
+
+        .np-track-title {
+            font-weight: bold;
+            font-size: 14px;
+            color: var(--text-color); 
+            margin: 0 0 4px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .np-artist-name, .np-album-name {
+            font-size: 11px;
+            color: var(--sub-text-color); 
+            font-weight: bold;
+            margin: 0 0 2px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .np-queue-pos {
+            font-size: 10px;
+            color: var(--sub-text-color); 
+            font-weight: bold;
+            margin-top: 10px; 
+        }
+
+        .np-scrubber-layer {
+            height: 45px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 14px 8px 14px;
+            box-sizing: border-box;
+            z-index: 5;
+            background-color: var(--lcd-bg);
+        }
+
+        .scrubber-track-container {
+            width: 100%;
+            height: 14px;
+            background: #222222; 
+            border: 1px solid var(--border-color); 
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .theme-white .scrubber-track-container {
+            background: #e0e0e0;
+        }
+
+        .scrubber-filled-progress {
+            height: 100%;
+            width: 0%;
+            background: var(--scrubber-progress);
+            pointer-events: none;
+        }
+
+        .scrubber-time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--text-color); 
+            margin-top: 3px;
+            padding: 0 1px;
+        }
+
+        .back-nav-hotspot {
+            cursor: pointer;
+        }
+
+        /* Playlist Dashboard System styles */
+        .playlist-input-wrapper {
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.05);
+            border-bottom: 1px solid var(--list-border);
+            display: flex;
+            gap: 6px;
+        }
+        .theme-white .playlist-input-wrapper {
+            background: rgba(0,0,0,0.03);
+        }
+        .playlist-txt-box {
+            flex: 1;
+            background: #111;
+            border: 1px solid var(--border-color);
+            color: #fff;
+            font-size: 11px;
+            padding: 3px 6px;
+            outline: none;
+            font-weight: bold;
+        }
+        .theme-white .playlist-txt-box {
+            background: #fff;
+            color: #000;
+        }
+        .playlist-action-btn {
+            background: var(--ipod-blue-gradient);
+            border: none;
+            color: #fff;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 3px 8px;
+            cursor: pointer;
+        }
+        .playlist-song-checkbox {
+            margin-right: 10px;
+            cursor: pointer;
+            width: 13px;
+            height: 13px;
+        }
+        .playlist-mgr-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        .playlist-del-btn {
+            background: #cc2b2b;
+            color: #fff;
+            border: none;
+            font-size: 9px;
+            padding: 2px 6px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        /* Custom Brand App Logo Styling */
+        .brand-logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1px 0;
+        }
+        .brand-logo-svg {
+            width: 16px;
+            height: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ipod-screen-viewport" id="ipod-screen">
+        <input type="file" id="file-input" multiple accept="audio/mp3" style="display: none;">
+        <input type="file" id="cover-upload-input" accept="image/*" style="display: none;">
+        <input type="file" id="menu-aesthetic-input" accept="image/*" style="display: none;">
+        
+        <audio id="audio-engine"></audio>
+
+        <div class="screen-face" id="main-menu-view">
+            <div class="screen-header">
+                <span style="width: 16px;"></span>
+                <span class="header-center-title">iPod</span>
+                <div class="brand-logo-container">
+                    <svg class="brand-logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ff4565"/>
+                                <stop offset="50%" stop-color="#d62d9a"/>
+                                <stop offset="100%" stop-color="#219bf7"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="100" height="100" rx="22" fill="#f5f5f7"/>
+                        <circle cx="50" cy="50" r="32" stroke="url(#logo-grad)" stroke-width="4.5" fill="none"/>
+                        <path d="M42 62 L42 40 C42 36, 48 34, 62 32 L62 41 C54 42, 49 44, 49 47 L49 51 L59 49 L59 58 Z" fill="url(#logo-grad)"/>
+                        <circle cx="38" cy="62" r="7" fill="url(#logo-grad)"/>
+                        <circle cx="55" cy="58" r="7" fill="url(#logo-grad)"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="split-menu-wrapper">
+                <div class="menu-list-container">
+                    <div class="list-item" id="menu-opt-music">Music <span>▶</span></div>
+                    <div class="list-item" id="menu-opt-rearrange">Rearrangement <span>▶</span></div>
+                    <div class="list-item" id="menu-opt-playlist">Playlist <span>▶</span></div>
+                    <div class="list-item" id="menu-opt-settings">Settings <span>▶</span></div>
+                </div>
+                <div class="menu-aesthetic-side" id="menu-aesthetic-zone" title="Click to change menu photo">
+                    <span class="aesthetic-placeholder-text" id="aesthetic-placeholder">Double Click / Tap here to set photo</span>
+                    <img src="" class="menu-aesthetic-img" id="menu-aesthetic-img" style="display: none;" alt="">
+                </div>
+            </div>
+        </div>
+
+        <div class="screen-face" id="front-view">
+            <div class="screen-header">
+                <span class="back-nav-hotspot" id="coverflow-back-btn">◀ Menu</span> 
+                <span class="header-center-title" id="browsing-header-title">Music</span>
+                <span style="width: 16px;"></span>
+            </div>
+            <div class="screen-body">
+                <div class="coverflow-wrapper" id="coverflow-view-pane">
+                    <div class="coverflow-stage" id="coverflow-stage"></div>
+                </div>
+                <div class="coverflow-info-zone" id="coverflow-meta-zone">
+                    <button class="control-ring-btn" id="global-play-toggle" title="Play Active Selection">
+                        <svg class="ring-icon-svg" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"/>
+                            <g id="play-glyph-group" fill="#ffffff" stroke="none"> 
+                                <path d="M9.5 8.5v7l5.5-3.5-5.5-3.5z"/>
+                            </g>
+                        </svg>
+                    </button>
+                    <div class="cf-meta-text-column">
+                        <div class="cf-title" id="cf-title">No Tracks Loaded</div>
+                        <div class="cf-artist-album" id="cf-artist-album">Click + icon to load music</div>
+                    </div>
+                    <button class="control-ring-btn" onclick="document.getElementById('file-input').click()" title="Load Music">
+                        <svg class="ring-icon-svg" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="7" x2="12" y2="17" />
+                            <line x1="7" y1="12" x2="17" y2="12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="screen-face" id="playlist-creator-view">
+            <div class="screen-header">
+                <span class="back-nav-hotspot" id="playlist-back-btn">◀ Menu</span>
+                <span class="header-center-title" id="playlist-view-title">Playlist Hub</span>
+                <span style="width: 16px;"></span>
+            </div>
+            <div class="playlist-input-wrapper" id="playlist-creation-controls">
+                <input type="text" class="playlist-txt-box" id="playlist-name-input" placeholder="New Playlist Name..." />
+                <button class="playlist-action-btn" id="playlist-save-btn">Create</button>
+            </div>
+            <div class="screen-body album-list-container" id="playlist-songs-pane"></div>
+        </div>
+
+        <div class="screen-face" id="settings-view">
+            <div class="screen-header">
+                <span class="back-nav-hotspot" id="settings-back-btn">◀ Menu</span>
+                <span class="header-center-title">Settings</span>
+                <span style="width: 16px;"></span>
+            </div>
+            <div class="screen-body menu-list-container" style="width: 100%;">
+                <div class="list-item" id="theme-opt-dark">Dark Theme <span></span></div>
+                <div class="list-item" id="theme-opt-white">White Theme <span></span></div>
+                <div class="list-item" id="clear-storage-btn" style="color: #ff6b6b;">Clear Saved Music <span></span></div>
+            </div>
+        </div>
+
+        <div class="screen-face" id="album-tracks-view">
+            <div class="screen-header">
+                <span class="back-nav-hotspot" id="tracklist-back-btn">◀ Menu</span>
+                <span class="header-center-title" id="tracklist-header-title">Compilation</span>
+                <span style="width: 16px;"></span>
+            </div>
+            <div class="screen-body album-list-container" id="tracklist-items-pane"></div>
+        </div>
+
+        <div class="screen-face" id="now-playing-view">
+            <div class="screen-header">
+                <span class="back-nav-hotspot" id="np-back-btn">◀ Menu</span>
+                <span class="header-center-title">Now Playing</span>
+                <div class="header-right-group">
+                    <button class="shuffle-toggle-btn" id="shuffle-toggle" title="Shuffle Mode">
+                        <svg class="shuffle-icon-svg" viewBox="0 0 16 12">
+                            <path d="M1 11h2c1.5 0 2.5-1 3.5-2.5S8 5 9.5 3.5 11 2 12.5 2h2.5"/>
+                            <path d="M15 2l-2.5-2v4L15 2z" fill="currentColor"/>
+                            <path d="M1 2h2c1.5 0 2.5 1 3.5 2.5S8 7 9.5 8.5 11 10 12.5 10h2.5"/>
+                            <path d="M15 10l-2.5-2v4L15 10z" fill="currentColor"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="screen-body">
+                <div class="np-main-split">
+                    <div class="np-left-block" id="np-art-clickable-block">
+                        <img src="" class="np-album-art" id="np-art-image" alt="">
+                    </div>
+                    <div class="np-right-block">
+                        <h4 class="np-track-title" id="np-title">Track Title</h4>
+                        <p class="np-artist-name" id="np-artist">Artist Name</p>
+                        <p class="np-album-name" id="np-album">Album Name</p>
+                        <span class="np-queue-pos" id="np-queue-string">0 of 0</span>
+                    </div>
+                </div>
+                <div class="np-scrubber-layer">
+                    <div class="scrubber-track-container" id="scrubber-timeline-click">
+                        <div class="scrubber-filled-progress" id="scrubber-fill"></div>
+                    </div>
+                    <div class="scrubber-time-row">
+                        <span id="time-elapsed">0:00</span>
+                        <span id="time-remaining">-0:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+    <script>
+        // --- INDEXEDDB STORAGE SYSTEM ---
+        let db = null;
+        function initDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open("iPodClassicDB", 2);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains("tracks")) {
+                        database.createObjectStore("tracks", { keyPath: "id", autoIncrement: true });
+                    }
+                    if (!database.objectStoreNames.contains("playlists")) {
+                        database.createObjectStore("playlists", { keyPath: "name" });
+                    }
+                };
+                request.onsuccess = (e) => { db = e.target.result; resolve(); };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function clearAllDatabaseStores() {
+            return new Promise((resolve) => {
+                const tx = db.transaction(["tracks", "playlists"], "readwrite");
+                tx.objectStore("tracks").clear();
+                tx.objectStore("playlists").clear();
+                tx.oncomplete = () => resolve();
+            });
+        }
+
+        function saveTrackToDB(track) {
+            return new Promise((resolve) => {
+                const tx = db.transaction("tracks", "readwrite");
+                const store = tx.objectStore("tracks");
+                const req = store.put(track);
+                req.onsuccess = (e) => { track.id = e.target.result; resolve(track.id); };
+            });
+        }
+
+        function getAllTracksFromDB() {
+            return new Promise((resolve) => {
+                const tx = db.transaction("tracks", "readonly");
+                tx.objectStore("tracks").getAll().onsuccess = (e) => resolve(e.target.result || []);
+            });
+        }
+
+        function savePlaylistToDB(name, data) {
+            return new Promise((resolve) => {
+                const tx = db.transaction("playlists", "readwrite");
+                tx.objectStore("playlists").put({ name: name, cover: data.cover, trackIds: data.trackIds });
+                tx.oncomplete = () => resolve();
+            });
+        }
+
+        function deletePlaylistFromDB(name) {
+            return new Promise((resolve) => {
+                const tx = db.transaction("playlists", "readwrite");
+                tx.objectStore("playlists").delete(name);
+                tx.oncomplete = () => resolve();
+            });
+        }
+
+        function getAllPlaylistsFromDB() {
+            return new Promise((resolve) => {
+                const tx = db.transaction("playlists", "readonly");
+                tx.objectStore("playlists").getAll().onsuccess = (e) => {
+                    const result = {};
+                    (e.target.result || []).forEach(p => {
+                        result[p.name] = { cover: p.cover, trackIds: p.trackIds, tracks: [] };
+                    });
+                    resolve(result);
+                };
+            });
+        }
+
+        function generateGeometricArt(title, primaryColor, secondaryColor, isCompilation = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 200; canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+            
+            let grad = ctx.createLinearGradient(0, 0, 200, 200);
+            grad.addColorStop(0, primaryColor);
+            grad.addColorStop(1, secondaryColor);
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 200, 200);
+            
+            if(isCompilation) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.beginPath(); ctx.arc(100, 90, 65, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px Arial'; ctx.textAlign = 'center';
+                ctx.fillText(title.toUpperCase().substring(0, 14), 100, 95);
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.beginPath(); ctx.arc(100, 100, 80, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+                ctx.fillText(title.substring(0, 12), 100, 105);
+            }
+            return canvas.toDataURL();
+        }
+
+        let compilationRegistry = {};
+        let activeCompilationTargetKey = "";
+        let activeArtUpdateContext = { type: null, index: null, key: null };
+        
+        let baseMediaPool = [];
+        let currentRenderedFlow = []; 
+        let shufflePlaybackSequence = [];
+        let currentTrackIndex = 0;
+        let isScrubbingActive = false;
+        let isShuffleActive = false;
+        let targetBrowsingViewIsCustom = false;
+        let isRearrangementMode = false; 
+
+        let isCoverflowDragging = false;
+        let coverflowStartX = 0;
+        let coverflowTotalDeltaX = 0;
+        let originalDragIndex = 0;
+        
+        const audioEngine = document.getElementById('audio-engine');
+        const shuffleToggleBtn = document.getElementById('shuffle-toggle');
+        const playToggleBtn = document.getElementById('global-play-toggle');
+        const playGlyphGroup = document.getElementById('play-glyph-group');
+        const coverflowViewPane = document.getElementById('coverflow-view-pane');
+        const coverflowStage = document.getElementById('coverflow-stage');
+        const fileInput = document.getElementById('file-input');
+        const coverUploadInput = document.getElementById('cover-upload-input');
+        const menuAestheticInput = document.getElementById('menu-aesthetic-input');
+        
+        const mainMenuView = document.getElementById('main-menu-view');
+        const frontView = document.getElementById('front-view');
+        const albumTracksView = document.getElementById('album-tracks-view');
+        const nowPlayingView = document.getElementById('now-playing-view');
+        const settingsView = document.getElementById('settings-view');
+        const playlistCreatorView = document.getElementById('playlist-creator-view');
+        
+        const scrubberTrackContainer = document.getElementById('scrubber-timeline-click');
+        const tracklistItemsPane = document.getElementById('tracklist-items-pane');
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initDatabase();
+            await loadStateFromDB();
+            rebuildUIRenderPipelines();
+            synchronizeActiveSelectionTrackView();
+            attachCoreSystemEventHooks();
+            attachCoverflowScrubberHooks();
+            attachTimelineScrubbingHooks(); 
+            attachNowPlayingSwipeHooks();
+            attachTimelineInteractionHooks();
+            setupMainMenuAndThemeNavigation();
+            setupBackgroundMediaSessionActionListeners();
+            restoreTimelineState();
+        });
+
+        async function loadStateFromDB() {
+            baseMediaPool = await getAllTracksFromDB();
+            compilationRegistry = await getAllPlaylistsFromDB();
+
+            // Hydrate playlist tracks arrays matching up trackIds
+            Object.keys(compilationRegistry).forEach(key => {
+                compilationRegistry[key].tracks = baseMediaPool.filter(t => 
+                    compilationRegistry[key].trackIds.includes(t.id)
+                );
+            });
+
+            if (baseMediaPool.length === 0) {
+                // Initial Default Demos
+                const demos = [
+                    { title: "Demo Track 1", artist: "Demo Artist", album: "Demo Album", cover: generateGeometricArt("Demo 1", "#443366", "#110022"), fileBlob: new Blob() },
+                    { title: "Demo Track 2", artist: "Demo Artist", album: "Demo Album", cover: generateGeometricArt("Demo 2", "#553377", "#110033"), fileBlob: new Blob() },
+                    { title: "Demo Track 3", artist: "Demo Artist", album: "Demo Album", cover: generateGeometricArt("Demo 3", "#663388", "#220044"), fileBlob: new Blob() }
+                ];
+                for (let d of demos) {
+                    await saveTrackToDB(d);
+                    baseMediaPool.push(d);
+                }
+            }
+
+            const savedPhoto = localStorage.getItem('ipod_menu_aesthetic_photo');
+            if (savedPhoto) {
+                const imgEl = document.getElementById('menu-aesthetic-img');
+                imgEl.src = savedPhoto;
+                imgEl.style.display = 'block';
+                document.getElementById('aesthetic-placeholder').style.display = 'none';
+            }
+        }
+
+        function restoreTimelineState() {
+            const savedTrackTitle = localStorage.getItem('ipod_last_track_title');
+            const savedTime = localStorage.getItem('ipod_last_track_time');
+            if (savedTrackTitle && savedTime) {
+                const matchIdx = currentRenderedFlow.findIndex(t => t.title === savedTrackTitle);
+                if (matchIdx !== -1) {
+                    currentTrackIndex = matchIdx;
+                    const track = currentRenderedFlow[currentTrackIndex];
+                    if (track && !track.isCustomAlbumNode && track.fileBlob) {
+                        audioEngine.src = URL.createObjectURL(track.fileBlob);
+                        audioEngine.currentTime = parseFloat(savedTime);
+                        document.getElementById('np-title').textContent = track.title;
+                        document.getElementById('np-artist').textContent = track.artist;
+                        document.getElementById('np-album').textContent = track.album;
+                        document.getElementById('np-art-image').src = track.cover;
+                        document.getElementById('np-queue-string').textContent = `${currentTrackIndex + 1} of ${currentRenderedFlow.length}`;
+                        synchronizeActiveSelectionTrackView();
+                        transformCoverflowPerspectiveSlides();
+                    }
+                }
+            }
+        }
+
+        function setupMainMenuAndThemeNavigation() {
+            document.getElementById('menu-opt-music').addEventListener('click', () => {
+                isRearrangementMode = false;
+                document.getElementById('browsing-header-title').textContent = "Music";
+                mainMenuView.style.display = 'none';
+                frontView.style.display = 'flex';
+                setTimeout(transformCoverflowPerspectiveSlides, 20);
+            });
+
+            document.getElementById('menu-opt-rearrange').addEventListener('click', () => {
+                isRearrangementMode = true;
+                document.getElementById('browsing-header-title').textContent = "Rearrange mode";
+                mainMenuView.style.display = 'none';
+                frontView.style.display = 'flex';
+                setTimeout(transformCoverflowPerspectiveSlides, 20);
+            });
+
+            document.getElementById('menu-opt-playlist').addEventListener('click', () => {
+                mainMenuView.style.display = 'none';
+                playlistCreatorView.style.display = 'flex';
+                renderPlaylistManagementDashboard();
+            });
+
+            document.getElementById('menu-opt-settings').addEventListener('click', () => {
+                mainMenuView.style.display = 'none';
+                settingsView.style.display = 'flex';
+            });
+
+            document.getElementById('clear-storage-btn').addEventListener('click', async () => {
+                if(confirm("Are you sure you want to clear all your saved music and playlists?")) {
+                    localStorage.clear();
+                    await clearAllDatabaseStores();
+                    location.reload();
+                }
+            });
+
+            document.getElementById('coverflow-back-btn').addEventListener('click', () => {
+                frontView.style.display = 'none';
+                mainMenuView.style.display = 'flex';
+            });
+
+            document.getElementById('playlist-back-btn').addEventListener('click', () => {
+                playlistCreatorView.style.display = 'none';
+                mainMenuView.style.display = 'flex';
+            });
+
+            document.getElementById('settings-back-btn').addEventListener('click', () => {
+                settingsView.style.display = 'none';
+                mainMenuView.style.display = 'flex';
+            });
+
+            document.getElementById('theme-opt-dark').addEventListener('click', () => {
+                document.getElementById('ipod-screen').classList.remove('theme-white');
+            });
+
+            document.getElementById('theme-opt-white').addEventListener('click', () => {
+                document.getElementById('ipod-screen').classList.add('theme-white');
+            });
+
+            document.getElementById('menu-aesthetic-zone').addEventListener('click', () => {
+                menuAestheticInput.click();
+            });
+
+            menuAestheticInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const imgEl = document.getElementById('menu-aesthetic-img');
+                    imgEl.src = evt.target.result;
+                    imgEl.style.display = 'block';
+                    document.getElementById('aesthetic-placeholder').style.display = 'none';
+                    localStorage.setItem('ipod_menu_aesthetic_photo', evt.target.result);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('playlist-save-btn').addEventListener('click', async () => {
+                const nameInput = document.getElementById('playlist-name-input');
+                const playlistName = nameInput.value.trim() || "Untitled Playlist";
+                
+                const checkboxes = document.querySelectorAll('.playlist-song-checkbox:checked');
+                const selectedTracks = [];
+                const selectedTrackIds = [];
+                
+                checkboxes.forEach(cb => {
+                    const idx = parseInt(cb.getAttribute('data-song-idx'));
+                    if (baseMediaPool[idx]) {
+                        selectedTracks.push({...baseMediaPool[idx]});
+                        selectedTrackIds.push(baseMediaPool[idx].id);
+                    }
+                });
+
+                if (selectedTracks.length === 0) {
+                    alert("Please select at least one song!");
+                    return;
+                }
+
+                const newPlaylistData = {
+                    tracks: selectedTracks,
+                    trackIds: selectedTrackIds,
+                    cover: generateGeometricArt(playlistName, "#00b4db", "#0083b0", true)
+                };
+
+                compilationRegistry[playlistName] = newPlaylistData;
+                await savePlaylistToDB(playlistName, newPlaylistData);
+
+                nameInput.value = "";
+                playlistCreatorView.style.display = 'none';
+                
+                isRearrangementMode = false;
+                document.getElementById('browsing-header-title').textContent = "Music";
+                frontView.style.display = 'flex';
+                
+                rebuildUIRenderPipelines();
+                
+                const newPlaylistIndex = currentRenderedFlow.findIndex(t => t.compilationKey === playlistName);
+                if (newPlaylistIndex !== -1) {
+                    currentTrackIndex = newPlaylistIndex;
+                }
+                
+                transformCoverflowPerspectiveSlides();
+                synchronizeActiveSelectionTrackView();
+            });
+        }
+
+        function renderPlaylistManagementDashboard() {
+            const pane = document.getElementById('playlist-songs-pane');
+            pane.innerHTML = '';
+            
+            const existingKeys = Object.keys(compilationRegistry);
+            if (existingKeys.length > 0) {
+                const header = document.createElement('div');
+                header.style.cssText = "padding: 4px 12px; font-size: 10px; font-weight: bold; background: rgba(255,255,255,0.1); color: var(--sub-text-color);";
+                header.textContent = "Your Playlists (Click to view inside coverflow)";
+                pane.appendChild(header);
+
+                existingKeys.forEach(key => {
+                    const row = document.createElement('div');
+                    row.className = 'list-item';
+                    
+                    const metaWrapper = document.createElement('div');
+                    metaWrapper.className = 'playlist-mgr-row';
+                    
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = key;
+                    metaWrapper.appendChild(nameSpan);
+                    
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'playlist-del-btn';
+                    delBtn.textContent = "Delete";
+                    delBtn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        delete compilationRegistry[key];
+                        await deletePlaylistFromDB(key);
+                        renderPlaylistManagementDashboard();
+                        rebuildUIRenderPipelines();
+                        synchronizeActiveSelectionTrackView();
+                    });
+                    metaWrapper.appendChild(delBtn);
+                    
+                    row.appendChild(metaWrapper);
+                    
+                    row.addEventListener('click', () => {
+                        playlistCreatorView.style.display = 'none';
+                        isRearrangementMode = false;
+                        document.getElementById('browsing-header-title').textContent = "Music";
+                        frontView.style.display = 'flex';
+                        
+                        rebuildUIRenderPipelines();
+                        const pIdx = currentRenderedFlow.findIndex(t => t.compilationKey === key);
+                        if (pIdx !== -1) {
+                            currentTrackIndex = pIdx;
+                        }
+                        setTimeout(() => {
+                            transformCoverflowPerspectiveSlides();
+                            synchronizeActiveSelectionTrackView();
+                        }, 20);
+                    });
+                    pane.appendChild(row);
+                });
+            }
+
+            const spaceNode = document.createElement('div');
+            spaceNode.style.height = "12px";
+            pane.appendChild(spaceNode);
+
+            const songsHeader = document.createElement('div');
+            songsHeader.style.cssText = "padding: 4px 12px; font-size: 10px; font-weight: bold; background: rgba(255,255,255,0.1); color: var(--sub-text-color);";
+            songsHeader.textContent = "Select tracks to compile into a new list:";
+            pane.appendChild(songsHeader);
+
+            if (baseMediaPool.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.style.cssText = "color: var(--sub-text-color); padding: 15px; font-size: 11px; text-align: center;";
+                emptyMsg.textContent = "No Base Tracks Uploaded Yet";
+                pane.appendChild(emptyMsg);
+                return;
+            }
+
+            baseMediaPool.forEach((track, idx) => {
+                const row = document.createElement('div');
+                row.className = 'track-row';
+                
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'playlist-song-checkbox';
+                cb.setAttribute('data-song-idx', idx);
+                
+                const img = document.createElement('img');
+                img.className = 'track-inline-art';
+                img.src = track.cover;
+                
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'track-row-title';
+                titleSpan.textContent = track.title;
+                
+                row.appendChild(cb);
+                row.appendChild(img);
+                row.appendChild(titleSpan);
+                
+                row.addEventListener('click', (e) => {
+                    if (e.target !== cb) {
+                        cb.checked = !cb.checked;
+                    }
+                });
+                pane.appendChild(row);
+            });
+        }
+
+        function rebuildUIRenderPipelines() {
+            currentRenderedFlow = baseMediaPool.filter(track => {
+                return !Object.values(compilationRegistry).some(comp => 
+                    comp.tracks.some(compTrack => compTrack.title === track.title)
+                );
+            });
+            Object.keys(compilationRegistry).forEach(albumKey => {
+                const albumObj = compilationRegistry[albumKey];
+                if (albumObj.tracks.length > 0) {
+                    const coverSource = albumObj.cover || generateGeometricArt(albumKey, "#aa00ff", "#330066", true);
+                    currentRenderedFlow.push({
+                        title: albumKey,
+                        artist: "Various Artists",
+                        album: `${albumKey} Playlist`,
+                        cover: coverSource,
+                        isCustomAlbumNode: true,
+                        compilationKey: albumKey
+                    });
+                }
+            });
+            if (currentTrackIndex >= currentRenderedFlow.length) {
+                currentTrackIndex = Math.max(0, currentRenderedFlow.length - 1);
+            }
+            
+            renderCoverflowDOMNodes();
+            if (isShuffleActive) {
+                generateShuffleSequence();
+            }
+        }
+
+        function generateShuffleSequence() {
+            let masterShufflePool = [...currentRenderedFlow];
+            if (masterShufflePool.length === 0) {
+                shufflePlaybackSequence = [];
+                return;
+            }
+            for (let i = masterShufflePool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [masterShufflePool[i], masterShufflePool[j]] = [masterShufflePool[j], masterShufflePool[i]];
+            }
+            shufflePlaybackSequence = masterShufflePool;
+        }
+
+        function renderCoverflowDOMNodes() {
+            coverflowStage.innerHTML = '';
+            currentRenderedFlow.forEach((track, index) => {
+                const item = document.createElement('div');
+                item.className = 'coverflow-item';
+                item.setAttribute('data-track-index', index);
+                item.style.backgroundImage = `url(${track.cover})`;
+                item.style.backgroundSize = 'cover';
+
+                const img = document.createElement('img');
+                img.className = 'coverflow-art';
+                img.src = track.cover;
+                item.appendChild(img);
+                
+                item.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    triggerImageSwapInput(track);
+                });
+
+                item.addEventListener('click', (e) => {
+                    if (Math.abs(coverflowTotalDeltaX) > 6) {
+                        e.stopPropagation();
+                        return;
+                    }
+                    handleDirectTrackNodeClickSelection(index);
+                });
+                
+                coverflowStage.appendChild(item);
+            });
+            transformCoverflowPerspectiveSlides();
+        }
+
+        function triggerImageSwapInput(track) {
+            if (track.isCustomAlbumNode) {
+                activeArtUpdateContext = { type: 'compilation', key: track.compilationKey };
+            } else {
+                const baseIdx = baseMediaPool.findIndex(t => t.title === track.title);
+                activeArtUpdateContext = { type: 'track', index: baseIdx };
+            }
+            coverUploadInput.click();
+        }
+
+        function transformCoverflowPerspectiveSlides() {
+            const items = document.querySelectorAll('.coverflow-item');
+            items.forEach((item, idx) => {
+                const offset = idx - currentTrackIndex;
+                let transformString = '';
+                let zIndex = 100 - Math.abs(offset);
+
+                if (offset === 0) {
+                    transformString = `translateX(0px) translateZ(75px) rotateY(0deg)`;
+                } else if (offset > 0) {
+                    transformString = `translateX(${95 + (offset - 1) * 18}px) translateZ(-25px) rotateY(-65deg)`;
+                } else {
+                    transformString = `translateX(${-95 + (offset + 1) * 18}px) translateZ(-25px) rotateY(65deg)`;
+                }
+
+                item.style.transform = transformString;
+                item.style.zIndex = zIndex;
+            });
+        }
+
+        function synchronizeActiveSelectionTrackView() {
+            if (currentRenderedFlow.length === 0) {
+                document.getElementById('cf-title').textContent = "No Tracks Loaded";
+                document.getElementById('cf-artist-album').textContent = "Click + icon to load music";
+                return;
+            }
+            const active = currentRenderedFlow[currentTrackIndex];
+            if (!active) return;
+            
+            document.getElementById('cf-title').textContent = active.title;
+            document.getElementById('cf-artist-album').textContent = active.isCustomAlbumNode 
+                ? active.album 
+                : `${active.artist} — ${active.album}`;
+        }
+
+        function handleDirectTrackNodeClickSelection(index) {
+            if (index === currentTrackIndex) {
+                if (isRearrangementMode) return; 
+
+                const targetNode = currentRenderedFlow[index];
+                if (targetNode.isCustomAlbumNode) {
+                    loadAndOpenCompilationSubView(targetNode.compilationKey);
+                } else {
+                    bootAudioPlaybackSequence(index);
+                }
+            } else {
+                currentTrackIndex = index;
+                transformCoverflowPerspectiveSlides();
+                synchronizeActiveSelectionTrackView();
+            }
+        }
+
+        function toggleAudioPlayback() {
+            if (currentRenderedFlow.length === 0) return;
+            const track = currentRenderedFlow[currentTrackIndex];
+            if (!track || track.isCustomAlbumNode) return;
+            if (audioEngine.paused) {
+                audioEngine.play().catch(() => {});
+                updatePlayPauseButtonUI(true);
+            } else {
+                audioEngine.pause();
+                updatePlayPauseButtonUI(false);
+            }
+        }
+
+        function updatePlayPauseButtonUI(isPlaying) {
+            if (isPlaying) {
+                playGlyphGroup.innerHTML = `<path d="M8 19h3V5H8v14zm5-14v14h3V5h-3z"/>`;
+                updateBackgroundMediaSessionPlaybackState('playing');
+            } else {
+                playGlyphGroup.innerHTML = `<path d="M9.5 8.5v7l5.5-3.5-5.5-3.5z"/>`;
+                updateBackgroundMediaSessionPlaybackState('paused');
+            }
+        }
+
+        function loadAndOpenCompilationSubView(compKey) {
+            targetBrowsingViewIsCustom = true;
+            activeCompilationTargetKey = compKey;
+            document.getElementById('tracklist-header-title').textContent = compKey;
+            const pane = document.getElementById('tracklist-items-pane');
+            pane.innerHTML = '';
+
+            const artHeader = document.createElement('div');
+            artHeader.style.cssText = "padding: 6px 12px; font-size: 10px; font-weight: bold; background: rgba(255,255,255,0.06); color: #fff; cursor: pointer; text-align: center; border-bottom: 1px solid var(--list-border);";
+            artHeader.textContent = "⚙ Double Click Here to Change Playlist Photo";
+            artHeader.addEventListener('dblclick', () => {
+                activeArtUpdateContext = { type: 'compilation', key: compKey };
+                coverUploadInput.click();
+            });
+            pane.appendChild(artHeader);
+
+            const tracks = compilationRegistry[compKey].tracks;
+            if (tracks.length === 0) {
+                const row = document.createElement('div');
+                row.style.cssText = "color: var(--sub-text-color); padding: 20px; font-size:11px; text-align:center;";
+                row.textContent = "No Tracks Inside";
+                pane.appendChild(row);
+            } else {
+                tracks.forEach((track, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'track-row';
+                    const img = document.createElement('img');
+                    img.className = 'track-inline-art';
+                    img.src = track.cover;
+                    const titleSpan = document.createElement('span');
+                    titleSpan.className = 'track-row-title';
+                    titleSpan.textContent = `${idx + 1}. ${track.title}`;
+                    const durationSpan = document.createElement('span');
+                    durationSpan.className = 'track-row-duration';
+                    durationSpan.textContent = track.durationText || "3:15";
+                    row.appendChild(img);
+                    row.appendChild(titleSpan);
+                    row.appendChild(durationSpan);
+                    row.addEventListener('click', () => {
+                        currentRenderedFlow = [...tracks];
+                        currentTrackIndex = idx;
+                        bootAudioPlaybackSequence(idx);
+                    });
+                    pane.appendChild(row);
+                });
+            }
+            frontView.style.display = 'none';
+            albumTracksView.style.display = 'flex';
+        }
+
+        function bootAudioPlaybackSequence(index, transitionDirection = null) {
+            const track = currentRenderedFlow[index];
+            if (!track || track.isCustomAlbumNode) return;
+
+            // Generate clean Blob URL dynamically out of raw stored database binary
+            if (track.fileBlob) {
+                audioEngine.src = URL.createObjectURL(track.fileBlob);
+            }
+
+            document.getElementById('np-title').textContent = track.title;
+            document.getElementById('np-artist').textContent = track.artist;
+            document.getElementById('np-album').textContent = track.album;
+            
+            const artImage = document.getElementById('np-art-image');
+            artImage.src = track.cover;
+            const artBlock = document.getElementById('np-art-clickable-block');
+            artBlock.classList.remove('slide-from-left', 'slide-from-right');
+            
+            if (transitionDirection === 'prev') {
+                void artBlock.offsetWidth;
+                artBlock.classList.add('slide-from-left');
+            } else if (transitionDirection === 'next') {
+                void artBlock.offsetWidth;
+                artBlock.classList.add('slide-from-right');
+            }
+            
+            document.getElementById('np-queue-string').textContent = `${index + 1} of ${currentRenderedFlow.length}`;
+            frontView.style.display = 'none';
+            albumTracksView.style.display = 'none';
+            nowPlayingView.style.display = 'flex';
+            audioEngine.play().catch(() => {});
+            updatePlayPauseButtonUI(true);
+            updateBackgroundMediaSessionMetadata(track);
+
+            // Record track persistence hook
+            localStorage.setItem('ipod_last_track_title', track.title);
+        }
+
+        function updateBackgroundMediaSessionMetadata(track) {
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: track.title,
+                    artist: track.artist,
+                    album: track.album,
+                    artwork: [{ src: track.cover, sizes: '200x200', type: 'image/png' }]
+                });
+            }
+        }
+
+        function attachTimelineInteractionHooks() {
+            const scrubberContainer = document.getElementById('scrubber-timeline-click');
+            
+            scrubberContainer.addEventListener('mousedown', (e) => {
+                e.stopPropagation(); 
+                isScrubbingActive = true;
+                handleTimelineScrubUpdate(e);
+            });
+
+            scrubberContainer.addEventListener('touchstart', (e) => {
+                e.stopPropagation(); 
+                isScrubbingActive = true;
+                if (e.touches ? e.touches.length : 0) {
+                    handleTimelineScrubUpdate(e.touches[0]);
+                }
+            }, { passive: false });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isScrubbingActive) {
+                    e.stopPropagation();
+                    handleTimelineScrubUpdate(e);
+                }
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if (isScrubbingActive) {
+                    e.stopPropagation();
+                    if (e.touches && e.touches.length > 0) {
+                        handleTimelineScrubUpdate(e.touches[0]);
+                    }
+                }
+            }, { passive: false });
+
+            window.addEventListener('mouseup', (e) => {
+                if (isScrubbingActive) {
+                    e.stopPropagation();
+                    isScrubbingActive = false;
+                }
+            });
+
+            window.addEventListener('touchend', (e) => {
+                if (isScrubbingActive) {
+                    e.stopPropagation();
+                    isScrubbingActive = false;
+                }
+            });
+        }
+
+        function handleTimelineScrubUpdate(e) {
+            if (!audioEngine.duration || isNaN(audioEngine.duration)) return;
+            const rect = scrubberTrackContainer.getBoundingClientRect();
+            let relativeX = e.clientX - rect.left;
+            if (relativeX < 0) relativeX = 0;
+            if (relativeX > rect.width) relativeX = rect.width;
+
+            const targetPercentage = relativeX / rect.width;
+            audioEngine.currentTime = targetPercentage * audioEngine.duration;
+            document.getElementById('scrubber-fill').style.width = `${targetPercentage * 100}%`;
+            
+            // Save time changes instantly while scrubbing
+            localStorage.setItem('ipod_last_track_time', audioEngine.currentTime);
+        }
+
+        function attachNowPlayingSwipeHooks() {
+            const npView = document.getElementById('now-playing-view');
+            let touchStartX = 0;
+            let touchStartY = 0;
+
+            npView.addEventListener('touchstart', (e) => {
+                if (e.target.closest('.np-scrubber-layer')) return; 
+                if (e.touches && e.touches.length > 0) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            npView.addEventListener('touchend', (e) => {
+                if (e.target.closest('.np-scrubber-layer') || isScrubbingActive) return; 
+                if (!e.changedTouches || e.changedTouches.length === 0) return;
+                
+                const deltaX = e.changedTouches[0].clientX - touchStartX;
+                const deltaY = e.changedTouches[0].clientY - touchStartY;
+
+                if (Math.abs(deltaX) > 45 && Math.abs(deltaY) < 35) {
+                    if (deltaX > 0) skipToPreviousTrack();
+                    else skipToNextTrack();
+                }
+            }, { passive: true });
+        }
+
+        function attachTimelineScrubbingHooks() {
+            audioEngine.addEventListener('timeupdate', () => {
+                if (isScrubbingActive) return;
+                if (!audioEngine.duration || isNaN(audioEngine.duration)) {
+                    document.getElementById('scrubber-fill').style.width = '0%';
+                    document.getElementById('time-elapsed').textContent = "0:00";
+                    document.getElementById('time-remaining').textContent = "-0:00";
+                    return;
+                }
+                const progress = (audioEngine.currentTime / audioEngine.duration) * 100;
+                document.getElementById('scrubber-fill').style.width = `${progress}%`;
+                
+                document.getElementById('time-elapsed').textContent = formatTimestamp(audioEngine.currentTime);
+                const remainder = audioEngine.duration - audioEngine.currentTime;
+                document.getElementById('time-remaining').textContent = `-${formatTimestamp(remainder)}`;
+
+                // Regular timeline tracking save state hook
+                localStorage.setItem('ipod_last_track_time', audioEngine.currentTime);
+            });
+
+            audioEngine.addEventListener('ended', () => { skipToNextTrack(); });
+        }
+
+        function updateBackgroundMediaSessionPlaybackState(state) {
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state;
+        }
+
+        function setupBackgroundMediaSessionActionListeners() {
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.setActionHandler('play', () => { toggleAudioPlayback(); });
+                navigator.mediaSession.setActionHandler('pause', () => { toggleAudioPlayback(); });
+                navigator.mediaSession.setActionHandler('previoustrack', () => { skipToPreviousTrack(); });
+                navigator.mediaSession.setActionHandler('nexttrack', () => { skipToNextTrack(); });
+            }
+        }
+
+        function attachCoreSystemEventHooks() {
+            shuffleToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                isShuffleActive = !isShuffleActive;
+                if (isShuffleActive) {
+                    shuffleToggleBtn.classList.add('active');
+                    generateShuffleSequence();
+                } else {
+                    shuffleToggleBtn.classList.remove('active');
+                }
+            });
+
+            playToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (currentRenderedFlow.length > 0 && !isRearrangementMode) {
+                    const activeTrack = currentRenderedFlow[currentTrackIndex];
+                    if (activeTrack && !activeTrack.isCustomAlbumNode) toggleAudioPlayback();
+                }
+            });
+
+            document.getElementById('tracklist-back-btn').addEventListener('click', () => {
+                albumTracksView.style.display = 'none';
+                frontView.style.display = 'flex';
+                targetBrowsingViewIsCustom = false;
+                rebuildUIRenderPipelines();
+                synchronizeActiveSelectionTrackView();
+            });
+
+            document.getElementById('np-back-btn').addEventListener('click', () => {
+                nowPlayingView.style.display = 'none';
+                if (targetBrowsingViewIsCustom) {
+                    albumTracksView.style.display = 'flex';
+                } else {
+                    frontView.style.display = 'flex';
+                    setTimeout(transformCoverflowPerspectiveSlides, 20);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files);
+                if (files.length === 0) return;
+                
+                files.forEach((file) => {
+                    const fileDataStructure = {
+                        title: file.name.replace(/\.[^/.]+$/, ""),
+                        artist: "Unknown Artist",
+                        album: "Local Uploads",
+                        cover: "",
+                        fileBlob: file, // Keep file raw inside binary data store 
+                        durationText: "3:15"
+                    };
+                    window.jsmediatags.read(file, {
+                        onSuccess: async function(tag) {
+                            const tags = tag.tags;
+                            if (tags.title) fileDataStructure.title = tags.title;
+                            if (tags.artist) fileDataStructure.artist = tags.artist;
+                            if (tags.album) fileDataStructure.album = tags.album;
+                            if (tags.picture) {
+                                const base64String = tags.picture.data.reduce((acc, cur) => acc + String.fromCharCode(cur), "");
+                                fileDataStructure.cover = `data:${tags.picture.format};base64,${btoa(base64String)}`;
+                            } else {
+                                fileDataStructure.cover = generateGeometricArt(fileDataStructure.title, "#3a6073", "#3a7bd5");
+                            }
+                            await finalizeUploadedTrackNodeInsertion(fileDataStructure);
+                        },
+                        onError: async function() {
+                            fileDataStructure.cover = generateGeometricArt(fileDataStructure.title, "#4158d0", "#c850c0");
+                            await finalizeUploadedTrackNodeInsertion(fileDataStructure);
+                        }
+                    });
+                });
+            });
+
+            coverUploadInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async function(evt) {
+                    const dataURL = evt.target.result;
+                    if (activeArtUpdateContext.type === 'track') {
+                        const targetTrack = baseMediaPool[activeArtUpdateContext.index];
+                        targetTrack.cover = dataURL;
+                        await saveTrackToDB(targetTrack);
+                    } else if (activeArtUpdateContext.type === 'compilation') {
+                        const playlistKey = activeArtUpdateContext.key;
+                        compilationRegistry[playlistKey].cover = dataURL;
+                        compilationRegistry[playlistKey].tracks.forEach(t => t.cover = dataURL);
+                        await savePlaylistToDB(playlistKey, compilationRegistry[playlistKey]);
+                    }
+                    rebuildUIRenderPipelines();
+                    synchronizeActiveSelectionTrackView();
+                    if(targetBrowsingViewIsCustom && activeCompilationTargetKey) {
+                        loadAndOpenCompilationSubView(activeCompilationTargetKey);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function finalizeUploadedTrackNodeInsertion(trackObj) {
+            if (baseMediaPool.length === 3 && baseMediaPool[0].title.startsWith("Demo Track") && baseMediaPool[0].id === undefined) {
+                // Wipe initial structural dummy objects if custom things loaded
+                await clearAllDatabaseStores();
+                baseMediaPool = [];
+            }
+            await saveTrackToDB(trackObj);
+            baseMediaPool.push(trackObj);
+            rebuildUIRenderPipelines();
+            synchronizeActiveSelectionTrackView();
+        }
+
+        function attachCoverflowScrubberHooks() {
+            coverflowViewPane.addEventListener('mousedown', (e) => {
+                if (currentRenderedFlow.length === 0) return;
+                isCoverflowDragging = true;
+                coverflowStartX = e.clientX;
+                coverflowTotalDeltaX = 0;
+                originalDragIndex = currentTrackIndex;
+            });
+
+            window.addEventListener('mousemove', async (e) => {
+                if (!isCoverflowDragging) return;
+                coverflowTotalDeltaX = e.clientX - coverflowStartX;
+                const step = 40; 
+                const shift = Math.round(coverflowTotalDeltaX / step);
+                let newIdx = originalDragIndex - shift;
+                if (newIdx < 0) newIdx = 0;
+                if (newIdx >= currentRenderedFlow.length) newIdx = currentRenderedFlow.length - 1;
+                
+                if (newIdx !== currentTrackIndex) {
+                    if (isRearrangementMode) {
+                        const movingItem = baseMediaPool.splice(currentTrackIndex, 1)[0];
+                        baseMediaPool.splice(newIdx, 0, movingItem);
+                        
+                        // Resave tracked items index settings updates down to storage
+                        const tx = db.transaction("tracks", "readwrite");
+                        const store = tx.objectStore("tracks");
+                        store.clear();
+                        for (let t of baseMediaPool) {
+                            delete t.id; 
+                            await saveTrackToDB(t);
+                        }
+                        rebuildUIRenderPipelines();
+                    }
+                    currentTrackIndex = newIdx;
+                    transformCoverflowPerspectiveSlides();
+                    synchronizeActiveSelectionTrackView();
+                }
+            });
+
+            window.addEventListener('mouseup', () => { isCoverflowDragging = false; });
+
+            coverflowViewPane.addEventListener('touchstart', (e) => {
+                if (currentRenderedFlow.length === 0 || !e.touches || e.touches.length === 0) return;
+                isCoverflowDragging = true;
+                coverflowStartX = e.touches[0].clientX;
+                coverflowTotalDeltaX = 0;
+                originalDragIndex = currentTrackIndex;
+            }, { passive: true });
+
+            coverflowViewPane.addEventListener('touchmove', async (e) => {
+                if (!isCoverflowDragging || !e.touches || e.touches.length === 0) return;
+                coverflowTotalDeltaX = e.touches[0].clientX - coverflowStartX;
+                const step = 30;
+                const shift = Math.round(coverflowTotalDeltaX / step);
+                let newIdx = originalDragIndex - shift;
+                if (newIdx < 0) newIdx = 0;
+                if (newIdx >= currentRenderedFlow.length) newIdx = currentRenderedFlow.length - 1;
+                
+                if (newIdx !== currentTrackIndex) {
+                    if (isRearrangementMode) {
+                        const movingItem = baseMediaPool.splice(currentTrackIndex, 1)[0];
+                        baseMediaPool.splice(newIdx, 0, movingItem);
+                        
+                        const tx = db.transaction("tracks", "readwrite");
+                        const store = tx.objectStore("tracks");
+                        store.clear();
+                        for (let t of baseMediaPool) {
+                            delete t.id;
+                            await saveTrackToDB(t);
+                        }
+                        rebuildUIRenderPipelines();
+                    }
+                    currentTrackIndex = newIdx;
+                    transformCoverflowPerspectiveSlides();
+                    synchronizeActiveSelectionTrackView();
+                }
+            }, { passive: true });
+
+            coverflowViewPane.addEventListener('touchend', () => { isCoverflowDragging = false; });
+        }
+
+        function skipToNextTrack() {
+            if (isShuffleActive && shufflePlaybackSequence.length > 0) {
+                const currentTrackObj = shufflePlaybackSequence.shift();
+                shufflePlaybackSequence.push(currentTrackObj);
+                const nextTrackObj = shufflePlaybackSequence[0];
+                currentTrackIndex = currentRenderedFlow.findIndex(t => t.title === nextTrackObj.title);
+                bootAudioPlaybackSequence(currentTrackIndex, 'next');
+            } else if (currentTrackIndex < currentRenderedFlow.length - 1) {
+                currentTrackIndex++;
+                bootAudioPlaybackSequence(currentTrackIndex, 'next');
+            } else {
+                updatePlayPauseButtonUI(false);
+            }
+        }
+
+        function skipToPreviousTrack() {
+            if (isShuffleActive && shufflePlaybackSequence.length > 1) {
+                const previousTrackObj = shufflePlaybackSequence.pop();
+                shufflePlaybackSequence.unshift(previousTrackObj);
+                const currentTrackObj = shufflePlaybackSequence[0];
+                currentTrackIndex = currentRenderedFlow.findIndex(t => t.title === currentTrackObj.title);
+                bootAudioPlaybackSequence(currentTrackIndex, 'prev');
+            } else if (currentTrackIndex > 0) {
+                currentTrackIndex--;
+                bootAudioPlaybackSequence(currentTrackIndex, 'prev');
+            }
+        }
+
+        function formatTimestamp(secs) {
+            if (isNaN(secs) || secs < 0) return "0:00";
+            const m = Math.floor(secs / 60);
+            const s = Math.floor(secs % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+    </script>
+</body>
+</html>
